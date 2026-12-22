@@ -104,3 +104,15 @@ CUSA00552 index by hash: same code, and the code length matches for all of them.
 First start on the FX: **15,172 variants translated in 30 s** (4 threads, 58 failures from the shaders missing in the
 EU index, 6,244 already cached), then the background precompile built **5,108 pipelines in 50 s**. Done once per
 shader cache.
+
+### Fresh cache: the whole list, and the 32 MB walker buffer (22/12/2026)
+
+Shader preparation only stores the pipeline keys whose stages it translated itself. Shaders already in the cache
+from play keep their own permutation numbers, so their keys are left out: on a cache with 6,244 variants from play,
+only 5,492 of the list's keys went in, and gameplay still stalled for up to 0.9 s (236 compiles at once). **Prepare
+on a fresh cache** (move `analysis/tlou-user/cache` aside): **24,102 keys** go in.
+
+With the whole list, the background precompile crashed at ~19k pipelines with `code is too big` (xbyak). The SRT
+walkers (JIT code reading each shader's resource tables) live in a fixed 32 MB buffer
+(`flatten_extended_userdata_pass.cpp`). It is now 256 MB, reserved and not committed. The precompile then
+finished: 24,778 pipelines checked, 0 unusable.
