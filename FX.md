@@ -40,7 +40,7 @@ Perfil de teste: copie um save para `analysis/tlou-test-saves` (o bench continua
 
 ```bash
 python3 tools/fx_ab.py --rounds 3 --seconds 30            # todas as configurações
-python3 tools/fx_ab.py --only upstream,pin+pipe --turn    # só algumas, girando a câmera
+python3 tools/fx_ab.py --only upstream,pin --turn    # só algumas, girando a câmera
 ```
 
 Configurações candidatas (ver `CONFIGS` em `tools/fx_ab.py`):
