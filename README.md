@@ -1,3 +1,47 @@
+> [!NOTE]
+> **This is a fork: [deadlynch/tlou-remastered-pc-fx](https://github.com/deadlynch/tlou-remastered-pc-fx), tuned for old AMD FX CPUs on Linux.**
+> All the real work is [ravencaio's port](https://github.com/ravencaio/tlou-remastered-pc); everything below the fork section is the upstream README.
+> Branch `fx-tuning` has the changes, `main` tracks upstream. Full measurements are in [FX.md](FX.md).
+
+## 🔧 FX fork: what changed and what it measured
+
+Test machine: **AMD FX-6300 overclocked to 4.2 GHz** (stock 3.5), 16 GB DDR3-1866 with manual timings, RX 580 8 GB with
+VRAM at 2000 MHz, on an AM3+ board (PCIe 2.0). Void Linux with a linux-tkg kernel built with `-march=bdver2`, Mesa RADV.
+Game: CUSA00557 (EU) with update 1.11. Every number below is from the same checkpoint at 1080p, uncapped, with
+`tools/tlou_bench.py`.
+
+**The bottleneck was the kernel.** `perf` showed the GPU command thread, which limits the frame rate here at 89% of a
+core while the GPU sits around 30–45%, spending **~40% of its time in the kernel**: about **313,000
+`drm_syncobj_query` ioctls a second**, roughly 4.5 per draw. DWARF unwinding traced all of them to one place:
+`ConstantRing::Allocate → Retire → Semaphore::Refresh`. With the GPU a few frames behind, the 32 MiB constant ring is
+always full, and every allocation asked the driver whether the GPU had finished, almost always to hear "not yet".
+
+| Change | Result on the FX |
+|---|---|
+| **Constant ring reads the GPU tick at most every 100 µs** (`GOW3_RING_REFRESH_US`, `0` = upstream behaviour) | **43.8 → 47.0 / 47.7 FPS** (+8–9%); GPU command thread 12.5 → 10.2 µs per draw. Worst frame 28 → 37 ms: the GPU becomes the next limit |
+| Larger constant ring instead (`GOW3_CONSTANT_RING_MB=128`) | ioctls −99.9%, but **slower** (40.3 FPS): the RX 580 then reads constants from system RAM over PCIe 2.0. Not used |
+| GPU thread pinning on Linux (`GOW3_GPU_THREAD_CORES`, FX-module aware: 1,2,4 on an FX-6300) | **No measurable effect** on the FX (42.8 unpinned vs 42.5 pinned). Kept as an option |
+| MOVBE emulation (the FX lacks MOVBE) | Only 154 instructions in the 1.11 executable: negligible |
+| `-march=bdver2` for the C runtime too (`GOW3_MARCH`), stray `\n` in the cmake call fixed | Build |
+| `tlou_bench.py` on Linux (amdgpu load, `/proc` thread times), `tools/fx_ab.py` (interleaved A/B), `tools/fx_session_run.sh` | Tooling |
+| `install_update.py`: PkgTool through Mono on Linux, fake PKGs retried with the all-zero passcode | Tooling |
+
+**Playing on the FX:** `./tlou-fx.sh` starts the game with gamemode, the MangoHud overlay and lsfg-vk frame generation
+(profile `Default`, ×2), with the game capped at 30 FPS in `tlou.ini`: 30 real frames become 60 on a 60 Hz screen, with
+plenty of CPU headroom left. First visits to an area still stutter while shaders compile. That goes away once the
+shader cache has them.
+
+**Building on Void Linux** (Zydis/Zycore are not packaged and are built into `~/.local`): see [FX.md](FX.md).
+
+```bash
+CMAKE_PREFIX_PATH=$HOME/.local CXXFLAGS=-I$HOME/.local/include LDFLAGS=-L$HOME/.local/lib64 \
+  CC=clang CXX=clang++ GOW3_MARCH=bdver2 bash gow3_pc/build.sh
+```
+
+No game files are in this repository. You need your own dump of the game.
+
+---
+
 <div align="center">
 
 # The Last of Us Remastered — PC Port
