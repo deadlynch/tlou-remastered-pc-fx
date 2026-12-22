@@ -85,7 +85,8 @@ for patch in gpu/patches/fsr-vulkan/*.patch; do
 done
 # GOW3_PORTABLE=ON (tools/package_linux.sh): the C++ runtime and fmt built into libgow3gpu.so.
 cmake -S gpu -B out/gpu -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DGOW3_PGO="$pgo" \
-    -DGOW3_LTO="${GOW3_LTO:-ON}" -DGOW3_MARCH="${GOW3_MARCH:-}" -DGOW3_PGO_DIR="$PWD/pgo" \n    -DGOW3_PORTABLE="${GOW3_PORTABLE:-OFF}" >/dev/null
+    -DGOW3_LTO="${GOW3_LTO:-ON}" -DGOW3_MARCH="${GOW3_MARCH:-}" -DGOW3_PGO_DIR="$PWD/pgo" \
+    -DGOW3_PORTABLE="${GOW3_PORTABLE:-OFF}" >/dev/null
 echo "GPU library: PGO $pgo, LTO ${GOW3_LTO:-ON}, MARCH ${GOW3_MARCH:-generic}"
 # A failed GPU build must stop here: an older libgow3gpu.so would otherwise be used silently.
 if ! ninja -C out/gpu gow3gpu > out/gpu-build.log 2>&1; then
@@ -107,7 +108,12 @@ if [[ ! -f out/libatrac9.a || -n $(find third_party/LibAtrac9/C/src -newer out/l
     for source in "${atrac9[@]}"; do "$CC" -std=c99 -O2 -g -w -c "$source" -o "out/atrac9/$(basename "${source%.c}").o"; done
     ar rcs out/libatrac9.a out/atrac9/*.o
 fi
-"$CC" -std=c11 -O2 -g -Wall -Wextra -Werror -pthread -no-pie "${includes[@]}" -I. -Isrc src/probe.c "${runtime[@]}" src/cpu_check.c src/red_zone.c src/vulkan_smoke.c out/libatrac9.a -lm "${gpu[@]}" "${libraries[@]}" -o out/gow3-probe
+# fx fork: GOW3_MARCH (e.g. bdver2 for AMD FX Piledriver) tunes the runtime too, not only the GPU
+# library; GOW3_CFLAGS adds flags (e.g. -O3).
+march=()
+if [[ -n ${GOW3_MARCH:-} ]]; then march=(-march="$GOW3_MARCH" -mtune="$GOW3_MARCH"); fi
+read -r -a extra_cflags <<< "${GOW3_CFLAGS:-}"
+"$CC" -std=c11 -O2 "${march[@]}" "${extra_cflags[@]}" -g -Wall -Wextra -Werror -pthread -no-pie "${includes[@]}" -I. -Isrc src/probe.c "${runtime[@]}" src/cpu_check.c src/red_zone.c src/vulkan_smoke.c out/libatrac9.a -lm "${gpu[@]}" "${libraries[@]}" -o out/gow3-probe
 echo "Built $PWD/out/gow3-probe"
 # GPU check for run.sh (live_resolution=auto): links only the Vulkan loader.
 "$CC" -std=c11 -O2 -Wall -Wextra -Werror tools/gpu_capabilities.c "${libraries[@]}" -o out/gow3-gpu-capabilities
