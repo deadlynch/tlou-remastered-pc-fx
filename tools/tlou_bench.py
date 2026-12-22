@@ -24,6 +24,42 @@ def pad(*steps):
                    check=True, stdout=subprocess.DEVNULL)
 
 
+# fx fork 22 Dec 2026: Linux counterparts of the Windows samplers below (Get-Counter, Get-Process,
+# taskkill): the amdgpu load (gpu_busy_percent) and per-thread CPU time from /proc.
+LINUX = sys.platform.startswith("linux")
+
+
+def linux_gpu_sampler(seconds):
+    """Samples every amdgpu card's busy percentage once a second; returns a list."""
+    cards = sorted(Path("/sys/class/drm").glob("card[0-9]*/device/gpu_busy_percent"))
+    out = []
+    for _ in range(max(seconds - 2, 1)):
+        values = []
+        for card in cards:
+            try:
+                values.append(float(card.read_text().strip()))
+            except (OSError, ValueError):
+                pass
+        if values:
+            out.append(max(values))
+        time.sleep(1)
+    return out
+
+
+def linux_thread_times(pid):
+    """{thread id: (name, utime + stime in clock ticks)} of a process."""
+    times = {}
+    for task in Path(f"/proc/{pid}/task").glob("*"):
+        try:
+            stat = (task / "stat").read_text()
+        except OSError:
+            continue
+        name = stat[stat.index("(") + 1:stat.rindex(")")]
+        fields = stat[stat.rindex(")") + 2:].split()
+        times[int(task.name)] = (name, int(fields[11]) + int(fields[12]))
+    return times
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--label", default="")
@@ -60,11 +96,19 @@ def main():
         counter = (f"$s = Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage' "
                    f"-SampleInterval 1 -MaxSamples {max(args.seconds - 2, 1)}; "
                    "$s | ForEach-Object { ($_.CounterSamples | Measure-Object CookedValue -Sum).Sum }")
-        smi = subprocess.Popen(["powershell", "-NoProfile", "-Command", counter],
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        if LINUX:
+            import threading
+            gpu_box = []
+            smi = threading.Thread(target=lambda: gpu_box.extend(linux_gpu_sampler(args.seconds)), daemon=True)
+            smi.start()
+            before = linux_thread_times(game_pid) if args.threads and game_pid else {}
+            started = time.monotonic()
+        else:
+            smi = subprocess.Popen(["powershell", "-NoProfile", "-Command", counter],
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         # The busiest threads of the game process (mean % of one hardware thread, thread ID).
         threads = None
-        if args.threads:
+        if args.threads and not LINUX:
             # Each thread's CPU time over the measurement (Get-Process: not localized, unlike the
             # per-thread performance counters), as a share of one hardware thread.
             span = max(args.seconds - 4, 1)
@@ -83,12 +127,22 @@ def main():
         else:
             time.sleep(args.seconds)
         gpu = []
-        for line in smi.communicate(timeout=60)[0].splitlines():
-            try:
-                gpu.append(float(line.replace(",", ".")))
-            except ValueError:
-                pass
         busiest = []
+        if LINUX:
+            smi.join(timeout=60)
+            gpu = gpu_box
+            if args.threads and game_pid:
+                ticks = os.sysconf("SC_CLK_TCK")
+                span = max(time.monotonic() - started, 1)
+                after = linux_thread_times(game_pid)
+                busiest = sorted(((100.0 * (t - before.get(tid, (n, t))[1]) / ticks / span, f"{tid} {n}")
+                                  for tid, (n, t) in after.items()), reverse=True)[:8]
+        else:
+            for line in smi.communicate(timeout=60)[0].splitlines():
+                try:
+                    gpu.append(float(line.replace(",", ".")))
+                except ValueError:
+                    pass
         if threads:
             for line in threads.communicate(timeout=120)[0].splitlines():
                 tid, _, value = line.partition("=")
@@ -124,9 +178,14 @@ def main():
         return 0
     finally:
         try:
-            subprocess.run(["taskkill", "/PID", game_pid, "/F"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except OSError:
+            if LINUX:
+                if game_pid:
+                    import signal
+                    os.kill(int(game_pid), signal.SIGKILL)
+            else:
+                subprocess.run(["taskkill", "/PID", game_pid, "/F"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, ValueError):
             pass
         probe.wait(timeout=60)
 
