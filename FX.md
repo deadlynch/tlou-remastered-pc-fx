@@ -1,6 +1,6 @@
 # Fork FX: The Last of Us Remastered em AMD FX (Piledriver) + Linux
 
-Fork privado de [ravencaio/tlou-remastered-pc](https://github.com/ravencaio/tlou-remastered-pc),
+Fork de [ravencaio/tlou-remastered-pc](https://github.com/ravencaio/tlou-remastered-pc),
 ajustado para o FX-6300 + RX 580 rodando Void Linux. Branch de trabalho: `fx-tuning`.
 O `main` acompanha o upstream (`git fetch upstream && git merge upstream/main`).
 
