@@ -77,7 +77,9 @@ def main():
     pid_file = ROOT / "analysis/tlou/probe.pid"
     pid_file.unlink(missing_ok=True)
     probe = subprocess.Popen([sys.executable, str(ROOT / "tools/probe_tlou.py"), "--boot", "--seconds", "900",
-                              "--capture", "800", "--saves", str(args.saves)],
+                              "--capture", "800", "--saves", str(args.saves),
+                              # fx fork: TLOU_GAME=<game folder> (the default is ../CUSA00552)
+                              *(["--game", env["TLOU_GAME"]] if env.get("TLOU_GAME") else [])],
                              env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # This run's game, read once: a later run rewrites probe.pid, and stopping by that file at the
     # end once stopped another run's game.
