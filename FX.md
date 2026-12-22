@@ -13,6 +13,7 @@ O `main` acompanha o upstream (`git fetch upstream && git merge upstream/main`).
 | `\n` literal no comando do cmake | `gow3_pc/build.sh` | Bug do upstream: passava um argumento `n` perdido para o cmake |
 | `tlou_bench.py` no Linux | `tools/tlou_bench.py` | Carga da GPU via `gpu_busy_percent` (amdgpu), CPU por thread via `/proc`, encerra com `kill` |
 | Runner A/B | `tools/fx_ab.py` | Compara configurações intercaladas (A B C A B C…) |
+| **Anel de constantes consulta o driver no máximo a cada 100 µs** (`GOW3_RING_REFRESH_US`, 0 = upstream) | `gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_constant_ring.h` | **+8–9% de FPS no FX** (ver abaixo) |
 
 ## Build no phenom (Void)
 
@@ -67,3 +68,27 @@ O `tools/probe_tlou.py` já liga o draw pipe (`GOW3_DRAW_PIPE=1`) em toda execu�
 
 Intro (casa da Sarah): 60 FPS cravados (vsync), thread de comandos da GPU 80–90% ociosa;
 pinos 1,2,4; MOVBE emulado; 25 escritas de patch aplicadas no eboot europeu.
+
+## Perf: a thread de comandos da GPU passava ~40% do tempo no kernel (22/12/2026)
+
+Mesmo checkpoint (prólogo), FPS destravado, 1080p, FX @ 4,2 GHz, RX 580.
+
+- `perf record` na thread `shadPS4:GpuComm` (89% de um núcleo, gargalo): **~40% em kernel**, quase todo em
+  `drm_syncobj_query` (consulta do valor de um timeline semaphore).
+- `perf stat -e syscalls:sys_enter_ioctl`: **~313.000 ioctl/s**, ~4,5 por draw.
+- Unwinding DWARF: todos vêm de `Rasterizer::CollectRingBindings → ConstantRing::Allocate → ConstantRing::Retire
+  → Semaphore::Refresh`. Com a GPU alguns quadros atrás, o anel de 32 MiB vive cheio, e **toda** alocação chamava
+  `Retire`, que **sempre** consultava o driver, quase sempre para ouvir "ainda em uso".
+- Anel de 128 MiB (`GOW3_CONSTANT_RING_MB=128`): os ioctl caem 99,9%, mas o FPS **cai** (42,7 → 40,3). A GPU
+  passa a ler as constantes da memória do sistema pelo **PCIe 2.0** da AM3+ (carga da GPU 34% → 60%).
+- Correção: o anel continua em 32 MiB, mas `Retire` só consulta o driver se a última consulta tiver mais de 100 µs.
+
+| Config | FPS | µs/draw (GpuComm) | Pior quadro |
+|---|---|---|---|
+| Correção (A) | **47,0** | 10,33 | 36 ms |
+| Original (`GOW3_RING_REFRESH_US=0`) | 43,8 | 12,51 | 28 ms |
+| Correção (B) | **47,7** | 10,07 | 37 ms |
+
+Pior quadro maior: com a CPU mais livre, a thread passa a esperar mais a GPU (9,9% → 14%).
+
+Pinning das threads (`GOW3_GPU_THREAD_CORES`): **sem efeito no FX** (42,8 solto contra 42,5 fixo).
