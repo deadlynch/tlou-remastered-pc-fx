@@ -11,6 +11,9 @@ export LSFGVK_PROFILE=${LSFGVK_PROFILE-Default}
 # start, ~10 min on an FX), with the shader index of this dump's title (CUSA00557 = EU);
 # GOW3_SHADER_PREP=0 turns it off.
 export GOW3_SHADER_PREP=${GOW3_SHADER_PREP:-1}
+# New pipelines of a burst (a new area) built at once on the compiler threads, the draw waiting
+# for its own (no draw skipped, unlike async shaders); upstream opt-in. GOW3_PARALLEL_PIPELINES=0: off.
+export GOW3_PARALLEL_PIPELINES=${GOW3_PARALLEL_PIPELINES:-1}
 title=$(grep -aoE 'CUSA[0-9]{5}' "$game/sce_sys/param.sfo" 2>/dev/null | head -1)
 if [ -z "${GOW3_SHADER_LOCATIONS:-}" ] && [ -n "$title" ] && [ -f "gow3_pc/shaders/shader_locations_$title.txt" ]; then
     export GOW3_SHADER_LOCATIONS=$PWD/gow3_pc/shaders/shader_locations_$title.txt

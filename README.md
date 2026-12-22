@@ -30,7 +30,9 @@ always full, and every allocation asked the driver whether the GPU had finished,
 (profile `Default`, ×2), with the game capped at 30 FPS in `tlou.ini`: 30 real frames become 60 on a 60 Hz screen, with
 plenty of CPU headroom left. `tlou-fx.sh` also turns on whole-game **shader preparation** with an index
 for the EU dump (`shader_locations_CUSA00557.txt`): on the FX it takes about 80 s once (30 s translating 15k shader
-variants, 50 s building 5k pipelines in the background), instead of stutter on every first visit.
+variants, 50 s building 5k pipelines in the background), instead of stutter on every first visit. It also turns on
+`GOW3_PARALLEL_PIPELINES=1` (an upstream opt-in): the shaders outside that list, compiled on first use, now build in
+parallel instead of one after another (a 130–150 compile burst: ~900 ms → 90–276 ms).
 
 **Building on Void Linux** (Zydis/Zycore are not packaged and are built into `~/.local`): see [FX.md](FX.md).
 

@@ -116,3 +116,24 @@ With the whole list, the background precompile crashed at ~19k pipelines with `c
 walkers (JIT code reading each shader's resource tables) live in a fixed 32 MB buffer
 (`flatten_extended_userdata_pass.cpp`). It is now 256 MB, reserved and not committed. The precompile then
 finished: 24,778 pipelines checked, 0 unusable.
+
+### Compiling new pipelines in parallel (`GOW3_PARALLEL_PIPELINES=1`), 22/12/2026
+
+The shaders still missing from the list (outside the upstream's checkpoint walk) are translated and compiled on
+first use. Before, the GPU thread compiled them **one after another**: 236 compiles meant a ~900 ms frame. The
+port already has an opt-in that builds new pipelines **at once on the compiler threads**, the draw waiting for its
+own pipeline (**no draw skipped**, unlike `async_shaders`, which the author keeps off for crashes). `tlou-fx.sh` turns
+it on.
+
+| Burst | Before | Parallel |
+|---|---|---|
+| ~130–150 compiles | ~900 ms | 90–276 ms |
+| ~40–50 compiles | ~250 ms | ~98 ms |
+| ~14 compiles | 80–115 ms | ~51 ms |
+
+No graphical errors or crashes in the session. What remains is shader translation, still serial on the GPU thread,
+and bursts that use up every core when entering a new area.
+
+Considered and dropped: **Graphics Pipeline Library**. In the measured session, **every** new pipeline came with a
+new shader (0 of 322 reused only known modules). GPL would split the compile, not remove it: an estimated 20–30%,
+for days of work.
