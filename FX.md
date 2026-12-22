@@ -38,9 +38,12 @@ python3 -m pip install --no-cache-dir --target out/pydeps iced-x86
 
 Perfil de teste: copie um save para `analysis/tlou-test-saves` (o bench continua o checkpoint dele).
 
+Sempre pelo `tools/fx_session_run.sh`, que importa o D-Bus da sessão. Rodar o `gamemoderun` por
+SSH sem `DBUS_SESSION_BUS_ADDRESS` virou um fork bomb de `dbus-launch --autolaunch` em 22/12.
+
 ```bash
-python3 tools/fx_ab.py --rounds 3 --seconds 30            # todas as configurações
-python3 tools/fx_ab.py --only upstream,pin --turn    # só algumas, girando a câmera
+tools/fx_session_run.sh gamemoderun python3 tools/fx_ab.py --rounds 3 --seconds 30   # todas
+tools/fx_session_run.sh gamemoderun python3 tools/fx_ab.py --only upstream,pin --turn    # só algumas, girando a câmera
 ```
 
 Configurações candidatas (ver `CONFIGS` em `tools/fx_ab.py`):
