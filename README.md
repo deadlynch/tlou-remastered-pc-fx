@@ -28,8 +28,9 @@ always full, and every allocation asked the driver whether the GPU had finished,
 
 **Playing on the FX:** `./tlou-fx.sh` starts the game with gamemode, the MangoHud overlay and lsfg-vk frame generation
 (profile `Default`, ×2), with the game capped at 30 FPS in `tlou.ini`: 30 real frames become 60 on a 60 Hz screen, with
-plenty of CPU headroom left. First visits to an area still stutter while shaders compile. That goes away once the
-shader cache has them.
+plenty of CPU headroom left. `tlou-fx.sh` also turns on whole-game **shader preparation** with an index
+for the EU dump (`shader_locations_CUSA00557.txt`): on the FX it takes about 80 s once (30 s translating 15k shader
+variants, 50 s building 5k pipelines in the background), instead of stutter on every first visit.
 
 **Building on Void Linux** (Zydis/Zycore are not packaged and are built into `~/.local`): see [FX.md](FX.md).
 

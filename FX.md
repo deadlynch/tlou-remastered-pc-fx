@@ -92,3 +92,15 @@ Mesmo checkpoint (prólogo), FPS destravado, 1080p, FX @ 4,2 GHz, RX 580.
 Pior quadro maior: com a CPU mais livre, a thread passa a esperar mais a GPU (9,9% → 14%).
 
 Pinning das threads (`GOW3_GPU_THREAD_CORES`): **sem efeito no FX** (42,8 solto contra 42,5 fixo).
+
+## Shader preparation for CUSA00557 (EU), 22/12/2026
+
+`gow3_pc/shaders/shader_locations_CUSA00557.txt`: index generated with `tools/tlou_shader_locations.py --index` on
+the EU files (59 s on the FX), keeping the shaders of the upstream list. Load patches (`p=`) were copied from the
+CUSA00552 index by hash: same code, and the code length matches for all of them. Coverage is 16,429 of 16,518 shaders
+(12,335 at the same offset as in the US files). `tlou-fx.sh` turns on `GOW3_SHADER_PREP=1` and picks the index from the
+`param.sfo` title.
+
+First start on the FX: **15,172 variants translated in 30 s** (4 threads, 58 failures from the shaders missing in the
+EU index, 6,244 already cached), then the background precompile built **5,108 pipelines in 50 s**. Done once per
+shader cache.
