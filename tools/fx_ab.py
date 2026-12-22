@@ -16,15 +16,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Name -> environment. "upstream" is what Linux ran before this fork (no GPU thread pinning; the
-# draw pipe off below 8 hardware threads).
+# Name -> environment. tools/probe_tlou.py already turns the draw pipe on (GOW3_DRAW_PIPE=1)
+# for every run. "upstream" is what Linux ran before this fork (no GPU thread pinning).
 CONFIGS = {
-    "upstream":  {"GOW3_GPU_THREAD_CORES": "off"},
-    "pin":       {},
-    "pin+pipe":  {"GOW3_DRAW_PIPE": "1"},
-    "pipe+spin0": {"GOW3_DRAW_PIPE": "1", "GOW3_PIPE_SPIN_US": "0", "GOW3_RECORDER_SPIN_US": "0"},
-    "pipe+prep2": {"GOW3_DRAW_PIPE": "1", "GOW3_PREP_WORKERS": "2"},
-    "pipe+prio": {"GOW3_DRAW_PIPE": "1", "GOW3_GPU_THREAD_PRIORITY": "high", "GOW3_GUEST_PRIORITY": "1"},
+    "upstream":   {"GOW3_GPU_THREAD_CORES": "off"},
+    "pin":        {},
+    "nopipe":     {"GOW3_DRAW_PIPE": "0"},
+    "spin0":      {"GOW3_PIPE_SPIN_US": "0", "GOW3_RECORDER_SPIN_US": "0"},
+    "prep2":      {"GOW3_PREP_WORKERS": "2"},
+    "prio-high":  {"GOW3_GPU_THREAD_PRIORITY": "high", "GOW3_GUEST_PRIORITY": "1"},
 }
 
 

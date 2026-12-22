@@ -45,16 +45,22 @@ python3 tools/fx_ab.py --only upstream,pin+pipe --turn    # só algumas, girando
 
 Configurações candidatas (ver `CONFIGS` em `tools/fx_ab.py`):
 
+O `tools/probe_tlou.py` já liga o draw pipe (`GOW3_DRAW_PIPE=1`) em toda execução.
+
 - `upstream`: como o Linux rodava antes do fork (sem fixar threads)
 - `pin`: threads de GPU fixas (padrão do fork)
-- `pin+pipe`: + `GOW3_DRAW_PIPE=1`. O draw pipe em dois estágios (+18–19% medido no upstream) só liga sozinho com 8 threads ou mais, então no FX fica desligado
-- `pipe+spin0`: + spin-waits zerados (calibrados para 8 threads no upstream)
-- `pipe+prep2`: + 2 workers de preparação em vez de 3
-- `pipe+prio`: + prioridade alta nas threads de GPU (precisa de `RLIMIT_NICE`, por exemplo via gamemode)
+- `nopipe`: draw pipe desligado (referência)
+- `spin0`: spin-waits zerados (calibrados para 8 threads no upstream)
+- `prep2`: 2 workers de preparação em vez de 3
+- `prio-high`: prioridade alta nas threads de GPU e nas do jogo (precisa de `RLIMIT_NICE`; no phenom é 30)
 
 ## Pendências / hipóteses a medir
 
-- Custo da emulação do MOVBE (`perf` nos sites quentes; trocar por `mov`+`bswap` inline sem `frame_in`/`frame_out` quando possível)
+- ~~Custo da emulação do MOVBE~~: são só 154 instruções no eboot 1.11 (20 de leitura, 134 de escrita), custo desprezível
 - Page faults do rastreamento de memória da GPU (`write faults/s` nas Frame stats)
 - Afinidade das threads do jogo no Linux (`GOW3_GUEST_AFFINITY` só existe no Windows)
-- Se `pin+pipe` ganhar, ligar o draw pipe por padrão com 6 threads ou mais
+
+## Primeiro boot (22/12/2026, CUSA00557 com a 1.11 mesclada, FX @ 4,2 GHz)
+
+Intro (casa da Sarah): 60 FPS cravados (vsync), thread de comandos da GPU 80–90% ociosa;
+pinos 1,2,4; MOVBE emulado; 25 escritas de patch aplicadas no eboot europeu.
