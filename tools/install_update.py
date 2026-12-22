@@ -50,7 +50,9 @@ def run_tool(*arguments):
     if not TOOL.is_file():
         raise UpdateError(f"PkgTool is missing ({TOOL}). Reinstall the port.")
     try:
-        result = subprocess.run([str(TOOL), *map(str, arguments)], capture_output=True, text=True,
+        # fx fork: on Linux PkgTool (.NET Framework) runs under Mono.
+        launcher = [] if sys.platform == "win32" else [shutil.which("mono") or "mono"]
+        result = subprocess.run([*launcher, str(TOOL), *map(str, arguments)], capture_output=True, text=True,
                                 encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
     except OSError as error:
         raise UpdateError(f"PkgTool could not start: {error}. It needs the .NET Framework of Windows "
@@ -214,7 +216,14 @@ def install(pkg, game, log=print):
     shutil.rmtree(partial, ignore_errors=True)
     try:
         log(f"Unpacking update {update.get('APP_VER', '?')}...")
-        run_tool("pkg_extract", pkg, partial)
+        try:
+            run_tool("pkg_extract", pkg, partial)
+        except UpdateError:
+            # fx fork 22 Dec 2026: a fake PKG (CUSA00557) failed with "inode 0 is corrupt" until
+            # PkgTool got the fake PKGs' all-zero passcode explicitly.
+            shutil.rmtree(partial, ignore_errors=True)
+            log("Retrying with the fake PKG passcode...")
+            run_tool("pkg_extract", "--passcode", "0" * 32, pkg, partial)
         uroot = partial / "uroot"
         if not uroot.is_dir():
             raise UpdateError("The PKG held no game files (no uroot folder).")
@@ -285,7 +294,14 @@ def install_game(pkg, parent, log=print):
     shutil.rmtree(partial, ignore_errors=True)
     try:
         log(f"Unpacking {values.get('TITLE', 'the game')} ({title}), a few minutes...")
-        run_tool("pkg_extract", pkg, partial)
+        try:
+            run_tool("pkg_extract", pkg, partial)
+        except UpdateError:
+            # fx fork 22 Dec 2026: a fake PKG (CUSA00557) failed with "inode 0 is corrupt" until
+            # PkgTool got the fake PKGs' all-zero passcode explicitly.
+            shutil.rmtree(partial, ignore_errors=True)
+            log("Retrying with the fake PKG passcode...")
+            run_tool("pkg_extract", "--passcode", "0" * 32, pkg, partial)
         uroot = partial / "uroot"
         if not uroot.is_dir():
             raise UpdateError("The PKG held no game files (no uroot folder).")
