@@ -20,12 +20,18 @@ always full, and every allocation asked the driver whether the GPU had finished,
 |---|---|
 | **Constant ring reads the GPU tick at most every 100 µs** (`GOW3_RING_REFRESH_US`, `0` = upstream behaviour) | **43.8 → 47.0 / 47.7 FPS** (+8–9%); GPU command thread 12.5 → 10.2 µs per draw. Worst frame 28 → 37 ms: the GPU becomes the next limit |
 | **PGO build** (clang, profile from 11 min of play in a heavy area; `build.sh` now picks up `pgo/tlou.profdata`) | **45.9 → 52.5 / 52.2 FPS** (+14%); GPU command thread 10.5 → 8.6 µs per draw |
+| **Shader preparation for the EU dump** (`shader_locations_CUSA00557.txt`, on in `tlou-fx.sh`; prepare on a fresh cache) | 15k variants translated in 30 s and 24k pipelines precompiled once: the ~1 s first-visit stalls are gone |
+| **SRT walker buffer 32 → 256 MB** (`flatten_extended_userdata_pass.cpp`) | **Crash fix**: the whole-game precompile on a fresh cache ran out of the 32 MB buffer (`code is too big`) |
+| **Parallel pipeline builds** (`GOW3_PARALLEL_PIPELINES=1`, upstream opt-in, on in `tlou-fx.sh`) | Compile bursts in new areas: ~900 ms → 50–270 ms |
 | Larger constant ring instead (`GOW3_CONSTANT_RING_MB=128`) | ioctls −99.9%, but **slower** (40.3 FPS): the RX 580 then reads constants from system RAM over PCIe 2.0. Not used |
 | GPU thread pinning on Linux (`GOW3_GPU_THREAD_CORES`, FX-module aware: 1,2,4 on an FX-6300) | **No measurable effect** on the FX (42.8 unpinned vs 42.5 pinned). Kept as an option |
 | MOVBE emulation (the FX lacks MOVBE) | Only 154 instructions in the 1.11 executable: negligible |
 | `-march=bdver2` for the C runtime too (`GOW3_MARCH`), stray `\n` in the cmake call fixed | Build |
 | `tlou_bench.py` on Linux (amdgpu load, `/proc` thread times), `tools/fx_ab.py` (interleaved A/B), `tools/fx_session_run.sh` | Tooling |
 | `install_update.py`: PkgTool through Mono on Linux, fake PKGs retried with the all-zero passcode | Tooling |
+
+**Total at the benchmark checkpoint: 43.8 → 52.3 FPS uncapped (+20%)**, and in play (capped at 30) the worst
+stalls fell from ~900 ms to mostly 50–130 ms, first visits only.
 
 **Playing on the FX:** `./tlou-fx.sh` starts the game with gamemode, the MangoHud overlay and lsfg-vk frame generation
 (profile `Default`, ×2), with the game capped at 30 FPS in `tlou.ini`: 30 real frames become 60 on a 60 Hz screen, with
