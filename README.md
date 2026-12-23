@@ -19,6 +19,7 @@ always full, and every allocation asked the driver whether the GPU had finished,
 | Change | Result on the FX |
 |---|---|
 | **Constant ring reads the GPU tick at most every 100 µs** (`GOW3_RING_REFRESH_US`, `0` = upstream behaviour) | **43.8 → 47.0 / 47.7 FPS** (+8–9%); GPU command thread 12.5 → 10.2 µs per draw. Worst frame 28 → 37 ms: the GPU becomes the next limit |
+| **PGO build** (clang, profile from 11 min of play in a heavy area; `build.sh` now picks up `pgo/tlou.profdata`) | **45.9 → 52.5 / 52.2 FPS** (+14%); GPU command thread 10.5 → 8.6 µs per draw |
 | Larger constant ring instead (`GOW3_CONSTANT_RING_MB=128`) | ioctls −99.9%, but **slower** (40.3 FPS): the RX 580 then reads constants from system RAM over PCIe 2.0. Not used |
 | GPU thread pinning on Linux (`GOW3_GPU_THREAD_CORES`, FX-module aware: 1,2,4 on an FX-6300) | **No measurable effect** on the FX (42.8 unpinned vs 42.5 pinned). Kept as an option |
 | MOVBE emulation (the FX lacks MOVBE) | Only 154 instructions in the 1.11 executable: negligible |

@@ -137,3 +137,27 @@ and bursts that use up every core when entering a new area.
 Considered and dropped: **Graphics Pipeline Library**. In the measured session, **every** new pipeline came with a
 new shader (0 of 322 reused only known modules). GPL would split the compile, not remove it: an estimated 20–30%,
 for days of work.
+
+## PGO on Linux (clang), 22/12/2026
+
+Profile from **~11 min of play** in the military city (heavy area) with the instrumented build, then the optimized
+build. Interleaved A/B at the same checkpoint, uncapped:
+
+| | No PGO | PGO (A) | PGO (B) |
+|---|---|---|---|
+| FPS | 45.9 | **52.5** | **52.2** |
+| µs/draw (GPU command thread) | 10.46 | 8.55 | 8.64 |
+| Draw recording thread (the bottleneck) busy | 79.8% | 75.1% | 75.2% |
+
+**+14% FPS.** The profile is spread thin over the recording thread (BindBuffers, GetSharp, ObtainBuffer...), and
+that is where PGO pays off. Day total at this checkpoint: 43.8 → 52.3 FPS (+20%).
+
+How to (the profile is tied to the source; `pgo/` is git-ignored, redo it after updates):
+
+```bash
+cd gow3_pc
+GOW3_PGO=generate <build vars> bash build.sh     # instrumented: slower, writes pgo/*.profraw every 30 s
+../tlou-fx.sh                                    # play 10-15 min, heavy areas
+llvm-profdata merge -o pgo/tlou.profdata pgo/*.profraw
+<build vars> bash build.sh                       # build.sh now uses pgo/tlou.profdata by itself
+```

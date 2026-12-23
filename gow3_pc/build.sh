@@ -70,7 +70,9 @@ read -r -a libraries <<< "$(pkg-config --libs vulkan sdl3 libavcodec libavutil l
 # Default: use the profile in pgo/ when there is one. GOW3_LTO=OFF disables link-time optimization.
 pgo=${GOW3_PGO:-}
 if [[ -z $pgo ]]; then
-    if [[ -n $(find pgo -name '*.gcda' -print -quit 2>/dev/null) ]]; then pgo=use; else pgo=off; fi
+    # fx fork: clang's merged profile (pgo/tlou.profdata, llvm-profdata merge of the .profraw an
+    # instrumented session writes) as well as GCC's .gcda files.
+    if [[ -f pgo/tlou.profdata || -n $(find pgo -name '*.gcda' -print -quit 2>/dev/null) ]]; then pgo=use; else pgo=off; fi
 fi
 mkdir -p pgo
 # Submodules (git clone --recursive, or: git submodule update --init) and this port's changes
