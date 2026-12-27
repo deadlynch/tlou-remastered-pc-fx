@@ -62,7 +62,10 @@ def managed():
 
 
 def installed_version(root):
-    """The package's version, or None for a copy run from the source tree."""
+    """The package's version, or None for a copy run from the source tree or an AppImage (read-only:
+    a new version is a new file to download)."""
+    if os.environ.get("APPIMAGE"):
+        return None
     try:
         return parse_version((Path(root) / "VERSION").read_text(encoding="ascii"))
     except (OSError, UnicodeDecodeError):

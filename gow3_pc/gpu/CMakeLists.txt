@@ -210,7 +210,15 @@ if (NOT WIN32)
 endif()
 target_link_libraries(gow3gpu PRIVATE ffx-vulkan::portable ffx-vulkan::fsr4-v07-vulkan)
 if (GOW3_PORTABLE)
-    set(GOW3_FMT fmt::fmt-header-only)
+    # fx fork: a static fmt when there is one. The header-only fmt changes the callers' code, and the
+    # PGO profile (recorded with the library) is then discarded for the hottest functions.
+    get_target_property(gow3_fmt_type fmt::fmt TYPE)
+    if (gow3_fmt_type STREQUAL "STATIC_LIBRARY")
+        set(GOW3_FMT fmt::fmt)
+    else()
+        set(GOW3_FMT fmt::fmt-header-only)
+    endif()
+    message(STATUS "Portable build: ${GOW3_FMT} (${gow3_fmt_type})")
     # --exclude-libs: its copy of libstdc++ stays private, not seen by a Vulkan driver's own.
     target_link_options(gow3gpu PRIVATE -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL)
 else()

@@ -31,7 +31,7 @@ if [[ ${1:-} != --no-build ]]; then
 fi
 [[ -x gow3_pc/out/gow3-probe && -f gow3_pc/out/gpu/libgow3gpu.so ]] || {
     echo 'Build the runtime first: gow3_pc/build.sh' >&2; exit 1; }
-for tool in patchelf strip zip; do
+for tool in patchelf strip; do
     command -v "$tool" >/dev/null || { echo "Need $tool" >&2; exit 1; }
 done
 
@@ -192,7 +192,7 @@ system=$(echo "$libraries" | awk '$2 == "=>" && $3 ~ /^\// {print $1, $3}' | gre
 origins=
 for soname in $shipped; do
     # The Arch package of the system copy it was taken from.
-    source=$(ldconfig -p 2>/dev/null | awk -v n="$soname" '$1 == n {print $NF; exit}')
+    source=$(ldconfig -p 2>/dev/null | awk -v n="$soname" '$1 == n && !found++ {print $NF}')
     owner=
     if [[ -n $source ]] && command -v pacman >/dev/null; then
         owner=$({ pacman -Qo "$source" 2>/dev/null || true; } | awk '{print $(NF-1), $NF}')
@@ -209,6 +209,8 @@ for soname in $shipped; do
 '
     fi
 done
+# fx fork: GOW3_EXTRA_LICENSES=<folder>: the licenses of libraries not taken from Arch packages.
+if [[ -n ${GOW3_EXTRA_LICENSES:-} ]]; then cp -r "$GOW3_EXTRA_LICENSES"/. "$licenses/"; fi
 ffmpeg_source=
 if [[ $shipped == *libavcodec* ]]; then
     ffmpeg_prefix=$(pkg-config --variable=prefix libavcodec)
@@ -234,7 +236,7 @@ fi
     echo "with Pillow; their licenses are in python/ and licenses/python."
 } > "$licenses/THIRD-PARTY.txt"
 
-"$python" -I tools/package_check.py "$stage" "dist/$name.zip"
+"$python" -I -B tools/package_check.py "$stage" "dist/$name.zip"
 rm -rf -- "dist/$name"
 mv "$stage" "dist/$name"
 rm -rf -- dist/stage
