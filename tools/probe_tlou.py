@@ -698,6 +698,14 @@ def main():
         msys = Path(os.environ.get("MSYS2_ROOT", "C:/msys64"))
         env["PATH"] = str(msys / "clang64/bin") + os.pathsep + env.get("PATH", "")
     env["GOW3_GPU_USER_DIR"] = str(user)
+    # fx fork (Sandy Bridge package): what tlou-fx.sh sets, for the launcher too. The shader index of
+    # this dump's title (the default one is CUSA00552's), and the new pipelines of a burst built at once.
+    title = re.search(rb"CUSA\d{5}", (game / "sce_sys/param.sfo").read_bytes()) if (game / "sce_sys/param.sfo").is_file() else None
+    if title:
+        locations = Path(__file__).resolve().parent.parent / f"gow3_pc/shaders/shader_locations_{title.group().decode()}.txt"
+        if locations.is_file():
+            env.setdefault("GOW3_SHADER_LOCATIONS", str(locations))
+    env.setdefault("GOW3_PARALLEL_PIPELINES", "1")
     # The shader cache: analysis/tlou-user/cache or, when that is a link (a junction to an SSD,
     # README), the folder it points to.
     cache = user / "cache"

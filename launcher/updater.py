@@ -26,7 +26,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-REPOSITORY = "ravencaio/tlou-remastered-pc"
+# Sandy Bridge build of the fx fork: the upstream (and FX) packages are built for other CPUs and must
+# not replace this one, so it looks only for its own package name in the fork.
+REPOSITORY = "deadlynch/tlou-remastered-pc-fx"
 RELEASES_PAGE = f"https://github.com/{REPOSITORY}/releases"
 API = f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=20"
 USER_AGENT = "TLOU-Remastered-Launcher"
@@ -37,7 +39,7 @@ if sys.platform == "win32":
                 "launcher/updater.py", "tools/apply_update.py", "tools/probe_tlou.py",
                 "gow3_pc/out/gow3-probe.exe")
 else:
-    ASSET = "TLOU-Remastered-linux.zip"
+    ASSET = "TLOU-Remastered-linux-sandybridge.zip"
     REQUIRED = ("VERSION", "TLOU-Launcher", "TLOU-Game", "python/bin/python3",
                 "launcher/tlou_launcher.pyw", "launcher/updater.py", "tools/apply_update.py",
                 "tools/probe_tlou.py", "tools/run_game.py", "gow3_pc/out/gow3-probe")

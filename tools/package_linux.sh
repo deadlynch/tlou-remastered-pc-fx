@@ -17,7 +17,7 @@
 # .github/workflows/linux-package.yml runs it for each release in an Arch Linux container.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-name=TLOU-Remastered-linux
+name=TLOU-Remastered-linux-sandybridge
 # python-build-standalone's install_only_stripped build (no debug symbols), pinned by its SHA-256 (kept in downloads/).
 python_url=https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.12.16%2B20261124-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
 python_sha256=7e1adaea26c959d13aa1120be1ae62a1ea1bb52adcb382679fffe9217e22adff
@@ -165,8 +165,7 @@ chmod 755 "$stage/TLOU-Launcher" "$stage/TLOU-Game"
 
 # The package's version: the launcher's updates (launcher/updater.py) compare it with the releases.
 cp tools/VERSION "$stage/VERSION"
-# RecompLauncher reads this beside the game's program: how it sets the game up and starts it.
-cp recomplauncher.json "$stage/recomplauncher.json"
+# recomplauncher.json does not ship here: it names the upstream releases, whose build would replace this one.
 cp gow3_pc/packaging/linux/README-player.txt "$stage/README.txt"
 cp gow3_pc/LICENSE "$stage/LICENSE.txt"
 
